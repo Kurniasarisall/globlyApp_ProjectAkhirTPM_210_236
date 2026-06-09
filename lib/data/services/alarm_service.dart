@@ -3,11 +3,13 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
 import '../../core/constants/colors.dart';
 
 // Model untuk menyimpan jadwal pengingat perjalanan
 class TravelReminderModel {
-  final int id;                 // Butuh ID unik (int) untuk membedakan notifikasi di OS
+  final int id;                 // ID unik untuk membedakan notifikasi di OS
   final TimeOfDay reminderTime; // Jam pengingat
   final String destination;     // Nama destinasi
   final String notes;           // Catatan tambahan
@@ -20,13 +22,16 @@ class TravelReminderModel {
   });
 }
 
-// Service Pengingat Waktu Perjalanan Globly (Bertenaga Sistem OS - Kompatibel Versi 21+)
+// Service Pengingat Waktu Perjalanan Globly
 class TravelReminderService {
   static final FlutterLocalNotificationsPlugin _notificationsPlugin =
       FlutterLocalNotificationsPlugin();
 
-  // ✅ 1. Inisialisasi Sistem Notifikasi HP (Dipanggil di main.dart)
+  // ✅ 1. Inisialisasi Sistem Notifikasi & Zona Waktu HP (Dipanggil di main.dart)
   static Future<void> initNotification() async {
+    // Memuat database seluruh zona waktu dunia
+    tz.initializeTimeZones();
+
     // Setup untuk Android
     const AndroidInitializationSettings initializationSettingsAndroid =
         AndroidInitializationSettings('@mipmap/ic_launcher');
@@ -44,26 +49,26 @@ class TravelReminderService {
       iOS: initializationSettingsIOS,
     );
 
-    // 🔥 FIX EROR 1 & 2: Di versi 21+, initialize wajib menggunakan named parameter 'settings:'
+    // Inisialisasi settings ke plugin
     await _notificationsPlugin.initialize(settings: initializationSettings);
     
-    // 🔥 FIX EROR 3: Menambahkan null-check '?.' sebelum memanggil requestNotificationsPermission
+    // Request izin notifikasi untuk Android 13+ / API 33+
     await _notificationsPlugin
         .resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()
         ?.requestNotificationsPermission();
   }
 
-  // ✅ 2. Fungsi Picu Notifikasi Keluar Aplikasi (Instant / Scheduled)
+  // ✅ 2. Fungsi Menjadwalkan Alarm Sesuai Jam Pilihan (Zoned Schedule)
   static Future<void> addReminder(TravelReminderModel reminder) async {
     final AndroidNotificationDetails androidPlatformChannelSpecifics =
         AndroidNotificationDetails(
-      'globly_travel_reminders', // Channel ID
-      'Pengingat Perjalanan Globly', // Channel Name
+      'globly_travel_reminders', 
+      'Pengingat Perjalanan Globly', 
       channelDescription: 'Notifikasi pengingat jadwal keberangkatan dan trip Globly Travel',
       importance: Importance.max,
       priority: Priority.high,
       playSound: true,
-      color: AppColors.primary, // 🍊 Menggunakan warna Orange Terang barumu di sistem HP!
+      color: AppColors.primary, 
       ledColor: AppColors.primary,
       ledOnMs: 1000,
       ledOffMs: 500,
@@ -77,18 +82,34 @@ class TravelReminderService {
       iOS: iOSPlatformChannelSpecifics,
     );
 
-    // 🔥 FIX EROR 4 & 5: Di versi 21+, fungsi .show() sekarang wajib memakai named parameters!
-    await _notificationsPlugin.show(
+    // Hitung waktu berdasarkan jam hari ini
+    final sekarang = DateTime.now();
+    var jadwalAlarm = DateTime(
+      sekarang.year,
+      sekarang.month,
+      sekarang.day,
+      reminder.reminderTime.hour,
+      reminder.reminderTime.minute,
+    );
+
+    // Jika jam yang dipilih sudah lewat dari jam sekarang, jadwalkan untuk besok hari
+    if (jadwalAlarm.isBefore(sekarang)) {
+      jadwalAlarm = jadwalAlarm.add(const Duration(days: 1));
+    }
+
+    // ✅ FIX: Menggunakan named parameters penuh sesuai standar versi 21+
+    await _notificationsPlugin.zonedSchedule(
       id: reminder.id,
       title: "Waktunya Trip ke ${reminder.destination}! ✈️",
       body: reminder.notes,
+      scheduledDate: tz.TZDateTime.from(jadwalAlarm, tz.local),
       notificationDetails: platformChannelSpecifics,
+      androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
     );
   }
 
   // ✅ 3. Fungsi Membatalkan Alarm Tertentu jika User Menghapus Trip
   static Future<void> cancelReminder(int id) async {
-    // 🔥 FIX EROR 6 & 7: Di versi 21+, fungsi .cancel() juga wajib memakai named parameter 'id:'
     await _notificationsPlugin.cancel(id: id);
   }
 

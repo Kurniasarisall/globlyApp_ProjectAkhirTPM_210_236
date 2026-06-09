@@ -1,63 +1,67 @@
 // lib/controllers/ai_chat_controller.dart
 import 'package:get/get.dart';
-import '../data/database/db_helper.dart';
 import '../data/services/api_service.dart';
 
 class AIChatController extends GetxController {
   // State reactive menggunakan GetX
   var chatHistory = <Map<String, dynamic>>[].obs;
   var isLoading = false.obs;
-  
-  // Id user yang sedang login (bisa kamu integrasikan dengan AuthController milikmu nanti)
   final int currentUserId = 1; 
 
   @override
   void onInit() {
     super.onInit();
-    loadChatsFromDatabase(); // Otomatis muat riwayat chat lama saat halaman chat dibuka
+    // Kita matikan sementara load database lama biar layar kamu BERSIH TOTAL!
+    chatHistory.clear(); 
   }
 
-  // 📥 1. Mengambil riwayat chat dari SQLite lokal
-  Future<void> loadChatsFromDatabase() async {
-    try {
-      final savedChats = await DBHelper.instance.getAIChats(currentUserId);
-      chatHistory.assignAll(savedChats);
-    } catch (e) {
-      Get.printError(info: "Gagal memuat riwayat chat: $e");
-    }
-  }
-
-  // 🚀 2. Fungsi Mengirim Pesan (Kolaborasi API Gemini + SQLite)
+  // Fungsi Mengirim Pesan Langsung (Bypass database agar tidak nyangkut error lama)
   Future<void> kirimPesanKeGemini(String pesanUser) async {
     if (pesanUser.trim().isEmpty) return;
 
     try {
       isLoading.value = true;
 
-      // Jalankan fungsi ApiService yang kamu buat tadi untuk nembak server Google
-      String jawabanAI = await ApiService.dapatkanRekomendasiTravel(pesanUser);
+      // 1. Masukkan ketikan user ke layar chat secara instan
+      chatHistory.insert(0, {
+        'id': null,
+        'userId': currentUserId,
+        'prompt': pesanUser,
+        'response': 'Globly sedang mengetik...', 
+        'createdAt': DateTime.now().toIso8601String(),
+      });
 
-      // Simpan obrolan sukses ke Database SQLite lokal HP
-      await DBHelper.instance.insertAIChat(currentUserId, pesanUser, jawabanAI);
+      // 2. Ambil jawaban langsung dari ApiService proxy kita
+      String jawabanAI = await ApiService.ask(pesanUser);
 
-      // Refresh data di UI secara instan dengan mengambil data terbaru dari database
-      await loadChatsFromDatabase();
+      // 3. Update teks "sedang mengetik" tadi langsung dengan jawaban asli dari AI
+      chatHistory[0] = {
+        'id': null,
+        'userId': currentUserId,
+        'prompt': pesanUser,
+        'response': jawabanAI,
+        'createdAt': DateTime.now().toIso8601String(),
+      };
       
     } catch (e) {
-      Get.snackbar(
-        "Koneksi Gagal", 
-        "Gagal mendapatkan respon dari Globly AI",
-        snackPosition: SnackPosition.BOTTOM
-      );
+      // Jika beneran gagal koneksi, tampilkan teks error baru yang jelas di layar
+      if(chatHistory.isNotEmpty) {
+        chatHistory[0] = {
+          'id': null,
+          'userId': currentUserId,
+          'prompt': pesanUser,
+          'response': "Gagal terhubung ke AI. Detail error: $e",
+          'createdAt': DateTime.now().toIso8601String(),
+        };
+      }
     } finally {
       isLoading.value = false;
     }
   }
 
-  // 🗑️ 3. Menghapus semua riwayat chat
+  // Fungsi pembersihan layar
   Future<void> hapusSemuaChat() async {
-    await DBHelper.instance.clearAIChats(currentUserId);
     chatHistory.clear();
-    Get.snackbar("Sukses", "Riwayat percakapan berhasil dibersihkan");
+    Get.snackbar("Sukses", "Layar percakapan berhasil dibersihkan");
   }
 }

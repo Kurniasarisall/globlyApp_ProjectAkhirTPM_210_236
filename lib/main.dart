@@ -1,13 +1,14 @@
 // ignore_for_file: unused_import
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart'; // 🛠️ WAJIB IMPORT INI AGAR GETMATERIALAPP BISA DIGUNAKAN
+import 'package:get/get.dart'; 
 import 'package:hive_flutter/hive_flutter.dart'; 
 
 import 'data/database/db_helper.dart';
 import 'features/auth/login_screen.dart';
+import 'features/auth/welcome_screen.dart';
 import 'features/home/home_screen.dart'; 
-import 'core/constants/colors.dart'; // 🍊 Import berkas warna utama project-mu
+import 'core/constants/colors.dart'; 
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,42 +17,46 @@ Future<void> main() async {
   await Hive.initFlutter();
   
   // 2. Buka Box khusus untuk menyimpan sesi/status login
-  await Hive.openBox('authBox');
+  final authBox = await Hive.openBox('authBox');
 
-  runApp(const GloblyTravelApp()); 
+  // 🔥 TAMBAHKAN BARIS INI UNTUK TESTING RE-LOGIN:
+  // Ini akan menghapus sesi lama agar aplikasi kembali ke WelcomeScreen saat di-run ulang
+  await authBox.put('isLoggedIn', false); 
+
+  runApp(const globly_app()); 
 }
 
-class GloblyTravelApp extends StatelessWidget {
-  const GloblyTravelApp({super.key});
+class globly_app extends StatelessWidget {
+  const globly_app({super.key});
+
+  // 🕵️‍♂️ Helper untuk mengecek apakah user sudah login sebelumnya
+  bool _checkLoginStatus() {
+    final authBox = Hive.box('authBox');
+    // Membaca key 'isLoggedIn', jika tidak ada (null), maka default-nya false
+    return authBox.get('isLoggedIn', defaultValue: false);
+  }
 
   @override
   Widget build(BuildContext context) {
-    // 3. Ambil data status login dari Hive Box
-    final authBox = Hive.box('authBox');
-    final bool isLoggedIn = authBox.get('isLoggedIn', defaultValue: false);
-
-    // 🛠️ FIX UTAMA: Ubah MaterialApp menjadi GetMaterialApp
     return GetMaterialApp( 
       debugShowCheckedModeBanner: false,
-      title: 'Globly Travel Explorer', 
+      title: 'Globly Travel', 
       
-      // 🎨 KONFIGURASI TEMA: Diubah agar sinkron dengan warna Jingga Globly Travel
       theme: ThemeData(
         useMaterial3: true,
         scaffoldBackgroundColor: const Color(0xFFF4F6FB), 
         colorScheme: ColorScheme.fromSeed(
-          seedColor: AppColors.primary, // 🍊 Menggunakan warna primer jingga dari core constants
+          seedColor: AppColors.primary, 
           primary: AppColors.primary,
         ),
-        // Mengatur agar semua AppBar bawaan Flutter otomatis mengikuti warna latar belakang aplikasi
         appBarTheme: const AppBarTheme(
           backgroundColor: Colors.transparent,
           elevation: 0,
         ),
       ),
-
-      // 🔐 KONTROL NAVIGASI AWAL (Sesi Login)
-      home: isLoggedIn ? const HomeScreen() : const LoginScreen(), 
+      
+      // Gerbang otomatis berdasarkan status sesi Hive
+      home: _checkLoginStatus() ? const HomeScreen() : const WelcomeScreen(), 
     );
   }
 }

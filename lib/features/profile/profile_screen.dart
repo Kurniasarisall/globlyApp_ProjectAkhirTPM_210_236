@@ -4,14 +4,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import 'package:hive_flutter/hive_flutter.dart'; // 📦 Menggunakan Hive sesuai sistem autentikasi
+import 'package:hive_flutter/hive_flutter.dart'; 
 
 import '../../data/database/db_helper.dart';
 import '../../data/models/user_model.dart';
 import '../../core/constants/colors.dart'; // 🍊 Menggunakan warna utama dari project-mu
-import '../../core/utils/helpers.dart';     // 🍊 Menggunakan Helpers untuk notifikasi pesan
 import '../auth/login_screen.dart';
-import 'feedback_screen.dart';
+import '../profile/feedback_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -23,10 +22,6 @@ class ProfileScreen extends StatefulWidget {
 class _ProfileScreenState extends State<ProfileScreen> {
   UserModel? user;
   bool loading = true;
-  bool isSubmittingFeedback = false;
-
-  // Controller untuk kolom kesan & saran cepat di halaman profil
-  final feedbackController = TextEditingController();
 
   @override
   void initState() {
@@ -34,13 +29,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     loadProfile();
   }
 
-  @override
-  void dispose() {
-    feedbackController.dispose();
-    super.dispose();
-  }
-
-  // 🚀 Mengambil data email dari Hive Box yang didaftarkan saat login/register
   Future<void> loadProfile() async {
     final authBox = Hive.box('authBox');
     final email = authBox.get('user_email');
@@ -75,7 +63,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
     await loadProfile();
   }
 
-  // 🚀 Mengosongkan data box Hive saat user keluar sistem
   Future<void> logout() async {
     final authBox = Hive.box('authBox');
     await authBox.clear();
@@ -89,244 +76,181 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // 💬 Fungsi simulasi pengiriman feedback instan
-  Future<void> sendQuickFeedback() async {
-    if (feedbackController.text.trim().isEmpty) {
-      Helpers.showMessage("Silakan isi kesan atau saran terlebih dahulu");
-      return;
-    }
-
-    setState(() => isSubmittingFeedback = true);
-    
-    // Simulasi pengiriman data ke server/lokal database selama 1.2 detik
-    await Future.delayed(const Duration(milliseconds: 1200));
-
-    setState(() {
-      isSubmittingFeedback = false;
-      feedbackController.clear();
-    });
-
-    Helpers.showMessage("Terima kasih! Kesan & saran Anda berhasil dikirim 🎉");
-  }
-
   @override
   Widget build(BuildContext context) {
-    final primaryColor = AppColors.primary; // 🍊 Tema Jingga Globly Travel
-
     if (loading) {
-      return Scaffold(
-        body: Center(child: CircularProgressIndicator(color: primaryColor)),
+      return const Scaffold(
+        backgroundColor: AppColors.background,
+        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
       );
     }
 
     if (user == null) {
       return const Scaffold(
+        backgroundColor: AppColors.background,
         body: Center(child: Text("Data profil tidak tersedia")),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB),
+      backgroundColor: AppColors.background,
       appBar: AppBar(
         title: const Text(
           "Akun Traveler",
           style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
         ),
         centerTitle: true,
+        backgroundColor: AppColors.primary,
         elevation: 0,
-        backgroundColor: primaryColor,
-        foregroundColor: Colors.white,
       ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          children: [
-            // ===== HEADER PROFILE (GLOBLY GRADIENT ORANGE) =====
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(vertical: 26),
+      body: Stack(
+        children: [
+          // ─── 🖼️ BACKGROUND IMAGE DARI WELCOME SCREEN ───
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/welcomescreen.jpg',
+              fit: BoxFit.cover,
+            ),
+          ),
+
+          // ─── 🎴 LAPISAN TRANSPARAN PUTIH BERSIH ───
+          Positioned.fill(
+            child: Container(
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   colors: [
-                    primaryColor,
-                    primaryColor.withOpacity(0.85),
+                    Colors.white.withOpacity(0.85), // Putih transparan atas
+                    Colors.white.withOpacity(0.92), // Semakin putih bersih di bawah
                   ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
                 ),
-                borderRadius: BorderRadius.circular(22),
-                boxShadow: [
-                  BoxShadow(
-                    color: primaryColor.withOpacity(0.2),
-                    blurRadius: 12,
-                    offset: const Offset(0, 6),
-                  ),
-                ],
-              ),
-              child: Column(
-                children: [
-                  GestureDetector(
-                    onTap: pickImage,
-                    child: Stack(
-                      alignment: Alignment.bottomRight,
-                      children: [
-                        CircleAvatar(
-                          radius: 50,
-                          backgroundColor: Colors.white,
-                          backgroundImage: user!.photo != null && user!.photo!.isNotEmpty
-                              ? FileImage(File(user!.photo!))
-                              : null,
-                          child: user!.photo == null || user!.photo!.isEmpty
-                              ? Icon(
-                                  Icons.card_travel_rounded,
-                                  size: 45,
-                                  color: primaryColor,
-                                )
-                              : null,
-                        ),
-                        Container(
-                          padding: const EdgeInsets.all(6),
-                          decoration: const BoxDecoration(
-                            color: Colors.white,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Icon(
-                            Icons.camera_alt,
-                            size: 16,
-                            color: primaryColor,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Text(
-                    user!.name,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    user!.email,
-                    style: TextStyle(
-                      color: Colors.white.withOpacity(0.85),
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
               ),
             ),
+          ),
 
-            const SizedBox(height: 20),
-
-            // ===== 💬 KOLOM KESAN & SARAN INSTAN =====
-            Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(18),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4),
+          // ─── ISI HALAMAN UTAMA ───
+          Column(
+            children: [
+              // ─── TOP GRADIENT HEADER CARD ───
+              Container(
+                width: double.infinity,
+                decoration: const BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.only(
+                    bottomLeft: Radius.circular(24),
+                    bottomRight: Radius.circular(24),
                   ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
+                ),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+                child: Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.15), 
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white.withOpacity(0.2)),
+                  ),
+                  child: Row(
                     children: [
-                      Icon(Icons.rate_review_rounded, color: primaryColor, size: 20),
-                      const SizedBox(width: 8),
-                      const Text(
-                        "Kirim Kesan & Saran Cepat",
-                        style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                      GestureDetector(
+                        onTap: pickImage,
+                        child: Stack(
+                          alignment: Alignment.bottomRight,
+                          children: [
+                            Container(
+                              width: 76,
+                              height: 76,
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.white, width: 2),
+                                color: Colors.white.withOpacity(0.2),
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(100),
+                                child: user!.photo != null && user!.photo!.isNotEmpty
+                                    ? Image.file(File(user!.photo!), fit: BoxFit.cover)
+                                    : const Icon(Icons.card_travel_rounded, size: 36, color: Colors.white),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.all(5),
+                              decoration: const BoxDecoration(
+                                color: Colors.white,
+                                shape: BoxShape.circle,
+                              ),
+                              child: const Icon(Icons.camera_alt, size: 12, color: AppColors.primary),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user!.name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              user!.email,
+                              style: TextStyle(
+                                color: Colors.white.withOpacity(0.8),
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    controller: feedbackController,
-                    maxLines: 3,
-                    style: const TextStyle(fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: "Tulis impresi atau feedback perbaikan aplikasi di sini...",
-                      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
-                      filled: true,
-                      fillColor: const Color(0xFFF4F6FB),
-                      contentPadding: const EdgeInsets.all(12),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: Colors.grey.shade200),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide(color: primaryColor, width: 1.2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 40,
-                    child: ElevatedButton(
-                      onPressed: isSubmittingFeedback ? null : sendQuickFeedback,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                        elevation: 0,
-                      ),
-                      child: isSubmittingFeedback
-                          ? const SizedBox(
-                              width: 18,
-                              height: 18,
-                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                            )
-                          : const Text(
-                              "Kirim Masukan",
-                              style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold),
-                            ),
-                    ),
-                  ),
-                ],
+                ),
               ),
-            ),
 
-            const SizedBox(height: 20),
+              // ─── SCROLLABLE MAIN CONTENT AREA ───
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      // ===== MENU PILIHAN GLOBLY =====
+                      buildMenuCard(
+                        icon: Icons.badge_outlined,
+                        title: "Ganti Foto Profil",
+                        color: AppColors.primary,
+                        onTap: pickImage,
+                      ),
 
-            // ===== MENU PILIHAN GLOBLY =====
-            buildMenuCard(
-              icon: Icons.badge_outlined,
-              title: "Ganti Foto Profil",
-              color: primaryColor,
-              onTap: pickImage,
-            ),
+                      buildMenuCard(
+                        icon: Icons.auto_awesome_rounded,
+                        title: "Lihat Kesan & Saran Kuliah (TPM)",
+                        color: Colors.amber.shade800,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const FeedbackScreen()),
+                          );
+                        },
+                      ),
 
-            buildMenuCard(
-              icon: Icons.auto_awesome_rounded,
-              title: "Lihat Kesan & Saran Kuliah (TPM)",
-              color: Colors.amber.shade800,
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const FeedbackScreen()),
-                );
-              },
-            ),
-
-            buildMenuCard(
-              icon: Icons.logout_rounded,
-              title: "Keluar Aplikasi",
-              color: Colors.redAccent,
-              onTap: logout,
-            ),
-          ],
-        ),
+                      buildMenuCard(
+                        icon: Icons.logout_rounded,
+                        title: "Keluar Aplikasi",
+                        color: Colors.redAccent,
+                        onTap: logout,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -335,17 +259,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
     required IconData icon,
     required String title,
     required VoidCallback onTap,
-    Color? color,
+    required Color color,
   }) {
-    final activeColor = color ?? AppColors.primary;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(18), 
+        border: Border.all(color: AppColors.border),
+      ),
       child: Material(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
@@ -354,22 +280,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   padding: const EdgeInsets.all(10),
                   decoration: BoxDecoration(
-                    color: activeColor.withOpacity(0.08),
+                    color: color.withOpacity(0.08),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(icon, color: activeColor, size: 22),
+                  child: Icon(icon, color: color, size: 20),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Text(
                     title,
                     style: const TextStyle(
-                      fontSize: 14,
+                      fontSize: 13.5,
                       fontWeight: FontWeight.w600,
+                      color: AppColors.textDark,
                     ),
                   ),
                 ),
-                Icon(Icons.arrow_forward_ios, size: 12, color: Colors.grey.shade400),
+                Icon(Icons.arrow_forward_ios_rounded, size: 12, color: Colors.grey.shade400),
               ],
             ),
           ),

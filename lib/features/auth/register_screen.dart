@@ -1,6 +1,3 @@
-// lib/features/auth/register_screen.dart
-// ignore_for_file: unnecessary_import, deprecated_member_use
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
@@ -35,19 +32,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     String emailText = email.text.trim();
     String passwordText = password.text.trim();
 
-    // 🛑 ERROR HANDLING 1: Validasi form kosong
     if (nameText.isEmpty || emailText.isEmpty || passwordText.isEmpty) {
       Helpers.showMessage("⚠️ Mohon lengkapi semua data form!");
       return;
     }
 
-    // 🛑 ERROR HANDLING 2: Validasi format email standar
     if (!GetUtils.isEmail(emailText)) {
       Helpers.showMessage("⚠️ Format alamat email tidak valid!");
       return;
     }
 
-    // 🛑 ERROR HANDLING 3: Validasi panjang password minimum
     if (passwordText.length < 6) {
       Helpers.showMessage("⚠️ Keamanan lemah! Password minimal harus 6 karakter.");
       return;
@@ -56,7 +50,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => isLoading = true);
 
     try {
-      // 🛑 ERROR HANDLING 4: Deteksi email duplikat di SQLite
       final exists = await DBHelper.instance.emailExists(emailText);
 
       if (exists) {
@@ -80,7 +73,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
 
-      // ✅ BUKA BOX HIVE & SIMPAN DATA USER
       final authBox = Hive.box('authBox');
       await authBox.put('user_id', id);
       await authBox.put('user_name', nameText);
@@ -114,27 +106,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }
       }
 
-      // ✅ SIMPAN HASIL STATUS BIOMETRIK KE HIVE
       await authBox.put('biometric_enabled', biometricEnabled);
 
       setState(() => isLoading = false);
 
-      // 🔔 PEMICU NOTIFIKASI LOKAL (Sesuai catatan sistem notifikasi kamu)
-      await NotificationHelper.tampilkanNotifikasiSederhana(
-        judul: "Selamat Datang di Globly Travel! ✈️",
-        isiPesan: "Halo $nameText, akunmu telah aktif. Yuk tentukan destinasi impianmu!",
-      );
+      // 🛡️ JARING PENGAMAN: Mencegah Layar Kuning Akibat Kegagalan Notifikasi Native Android
+      try {
+        await NotificationHelper.tampilkanNotifikasiSederhana(
+          judul: "Selamat Datang di Globly Travel! ✈️",
+          isiPesan: "Halo $nameText, akunmu telah aktif. Yuk tentukan destinasi impianmu!",
+        );
+      } catch (notificationError) {
+        // Hanya cetak log internal jika sistem notifikasi bermasalah, aplikasi tidak akan crash
+        debugPrint('>>> [NOTIFICATION KIPAS] Gagal memicu popup notifikasi: $notificationError');
+      }
 
+      // 🔥 LANGSUNG DIARAHKAN LOGIN SECARA MULUS
       Helpers.showMessage(
         biometricEnabled
             ? "Akun berhasil dibuat dengan sidik jari aktif! 🎉"
-            : "Data berhasil tersimpan! ✨",
+            : "Akun anda sudah terdaftar! Silakan login. ✨",
       );
 
-      // Kembali ke halaman Login tanpa merusak tumpukan context rute
-      Get.back();
+      Get.back(); // Otomatis kembali ke halaman LoginScreen sebelumnya
     } catch (e) {
-      debugPrint('>>> [BIOMETRIC] Exception: $e');
+      debugPrint('>>> [REGISTRATION EXCEPTION] Error: $e');
       setState(() => isLoading = false);
       Helpers.showMessage("Terjadi kesalahan: $e");
     }
@@ -151,105 +147,149 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB), 
+      extendBodyBehindAppBar: true, 
       appBar: AppBar(
         title: const Text("Register", style: TextStyle(fontWeight: FontWeight.bold)),
         centerTitle: true,
         elevation: 0,
-        backgroundColor: Colors.transparent,
+        backgroundColor: const Color.fromARGB(0, 0, 0, 0), 
         foregroundColor: Colors.black87,
       ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 22),
-          child: Container(
-            padding: const EdgeInsets.all(22),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(22),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.04),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ],
-            ),
-            child: Column(
-              children: [
-                // 🍊 ICON COMPASS (Ubah ke Oranye Globly)
-                Icon(
-                  Icons.explore_rounded, 
-                  size: 54, 
-                  color: AppColors.primary, 
-                ),
-                const SizedBox(height: 10),
-                const Text(
-                  "Buat akun baru",
-                  style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  "Daftar untuk mulai menjelajah bersama Globly Travel",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.grey, fontSize: 13),
-                ),
-                const SizedBox(height: 22),
-                InputField(controller: name, hint: "Nama"),
-                const SizedBox(height: 14),
-                InputField(controller: email, hint: "Email"),
-                const SizedBox(height: 14),
-                InputField(
-                  controller: password,
-                  hint: "Password",
-                  obscure: true,
-                ),
-                const SizedBox(height: 16),
-                
-                // BOX CENTANG BIOMETRIK
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFF4F6FB),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: CheckboxListTile(
-                    activeColor: AppColors.primary, // 🍊 Checkbox Orange
-                    value: enableBiometric,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: const Text(
-                      "Aktifkan login biometrik",
-                      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    subtitle: const Text(
-                      "Fingerprint akan dipakai saat login berikutnya",
-                      style: TextStyle(fontSize: 12),
-                    ),
-                    onChanged: (value) {
-                      setState(() => enableBiometric = value ?? false);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 22),
-                
-                // TOMBOL DAFTAR
-                isLoading
-                    ? CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary))
-                    : SizedBox(
-                        width: double.infinity,
-                        child: CustomButton(
-                          text: "Daftar",
-                          onPressed: register,
-                        ),
-                      ),
-              ],
+      body: Stack(
+        children: [
+          // ==========================================
+          // 1. BACKGROUND IMAGE UTUHAN
+          // ==========================================
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/welcomescreen.jpg',
+              fit: BoxFit.cover,
             ),
           ),
-        ),
+          
+          Positioned.fill(
+            child: Container(
+              color: Colors.white.withOpacity(0.15), 
+            ),
+          ),
+
+          // ==========================================
+          // 2. KONTEN UTAMA FORM REGISTRASI
+          // ==========================================
+          SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 22),
+                child: Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white, 
+                    borderRadius: BorderRadius.circular(22),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.15), 
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      // 🍊 LOGO GLOBY BULAT
+                      Container(
+                        width: 65,
+                        height: 65,
+                        padding: const EdgeInsets.all(10),
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.black12,
+                              blurRadius: 8,
+                              offset: Offset(0, 3),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(30),
+                          child: Image.asset(
+                            'assets/images/LogoGlobly.png',
+                            fit: BoxFit.contain,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      const Text(
+                        "Buat akun baru",
+                        style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                      ),
+                      const SizedBox(height: 6),
+                      const Text(
+                        "Daftar untuk mulai menjelajah bersama Globly Travel",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(color: Colors.grey, fontSize: 13),
+                      ),
+                      const SizedBox(height: 22),
+                      InputField(controller: name, hint: "Nama"),
+                      const SizedBox(height: 14),
+                      InputField(controller: email, hint: "Email"),
+                      const SizedBox(height: 14),
+                      InputField(
+                        controller: password,
+                        hint: "Password",
+                        obscure: true,
+                      ),
+                      const SizedBox(height: 16),
+                      
+                      // BOX CENTANG BIOMETRIK
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFF4F6FB),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: CheckboxListTile(
+                          activeColor: AppColors.primary,
+                          value: enableBiometric,
+                          contentPadding: EdgeInsets.zero,
+                          controlAffinity: ListTileControlAffinity.leading,
+                          title: const Text(
+                            "Aktifkan login biometrik",
+                            style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+                          ),
+                          subtitle: const Text(
+                            "Fingerprint akan dipakai saat login berikutnya",
+                            style: TextStyle(fontSize: 12),
+                          ),
+                          onChanged: (value) {
+                            setState(() => enableBiometric = value ?? false);
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 22),
+                      
+                      // TOMBOL DAFTAR
+                      isLoading
+                          ? CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary))
+                          : SizedBox(
+                              width: double.infinity,
+                              child: CustomButton(
+                                text: "Daftar",
+                                onPressed: register,
+                              ),
+                            ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

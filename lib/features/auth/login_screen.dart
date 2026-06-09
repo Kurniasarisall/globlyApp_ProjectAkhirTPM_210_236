@@ -54,7 +54,6 @@ class _LoginScreenState extends State<LoginScreen> {
       }
 
       print("Login sukses! Membuka Hive Box...");
-      // 🛠️ Antisipasi jika Box belum terbuka secara global
       var authBox;
       if (!Hive.isBoxOpen('authBox')) {
         authBox = await Hive.openBox('authBox');
@@ -118,129 +117,196 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB), 
-      body: SafeArea(
-        // Menambahkan GestureDetector agar keyboard menutup otomatis saat menyentuh layar kosong
-        child: GestureDetector(
-          onTap: () => FocusScope.of(context).unfocus(),
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+      body: GestureDetector(
+        onTap: () => FocusScope.of(context).unfocus(),
+        child: Stack(
+          children: [
+            // ==========================================
+            // 1. BACKGROUND IMAGE UTUHAN
+            // ==========================================
+            Positioned.fill(
+              child: Image.asset(
+                'assets/images/welcomescreen.jpg',
+                fit: BoxFit.cover,
+              ),
+            ),
+            
+            Positioned.fill(
               child: Container(
-                padding: const EdgeInsets.all(24),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(24),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 18,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 78,
-                      height: 78,
-                      decoration: BoxDecoration(
-                        color: AppColors.primary.withOpacity(0.1), 
-                        shape: BoxShape.circle,
-                      ),
-                      child: Icon(
-                        Icons.explore_rounded, 
-                        size: 40,
-                        color: AppColors.primary, 
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    const Text(
-                      "Welcome Back",
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      "Masuk untuk melanjutkan petualanganmu",
-                      style: TextStyle(color: Color(0xFF6B7280), fontSize: 14),
-                    ),
-                    const SizedBox(height: 28),
+                color: Colors.white.withOpacity(0.15),
+              ),
+            ),
 
-                    InputField(
-                      controller: emailController,
-                      hint: "Email",
-                      keyboardType: TextInputType.emailAddress,
-                    ),
-                    const SizedBox(height: 14),
-
-                    InputField(
-                      controller: passwordController,
-                      hint: "Password",
-                      obscure: true,
-                    ),
-                    const SizedBox(height: 22),
-
-                    // 🟦 TOMBOL LOGIN UTAMA
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: isLoading
-                          ? Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary)))
-                          : ElevatedButton(
-                              onPressed: login,
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary, 
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                              ),
-                              child: const Text(
-                                "Login",
-                                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+            // ==========================================
+            // 2. HEADER CUSTOM & FORM KONTEN (AMAN DARI AREA JAM)
+            // ==========================================
+            SafeArea(
+              child: Column(
+                children: [
+                  // 🔙 HEADER CUSTOM: Panah Kembali (<) & Tulisan Login (Tanpa Banner Putih AppBar)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    child: Row(
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.black87, size: 22),
+                          onPressed: () => Get.back(),
+                        ),
+                        const Expanded(
+                          child: Padding(
+                            padding: EdgeInsets.only(right: 48), // Mengimbangi lebar tombol back supaya teks pas di tengah
+                            child: Text(
+                              "Login",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.black87,
                               ),
                             ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 14),
+                  ),
 
-                    // 🟨 TOMBOL BIOMETRIK
-                    SizedBox(
-                      width: double.infinity,
-                      height: 50,
-                      child: OutlinedButton.icon(
-                        onPressed: handleBiometricLogin, 
-                        icon: const Icon(Icons.fingerprint),
-                        label: const Text("Login dengan Biometrik"),
-                        style: OutlinedButton.styleFrom(
-                          foregroundColor: AppColors.primary, 
-                          side: BorderSide(color: AppColors.primary, width: 1.5),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
+                  // Sisa space diisi oleh Kotakan Form Utama
+                  Expanded(
+                    child: Center(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(horizontal: 22),
+                        child: Container(
+                          padding: const EdgeInsets.all(22),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(22),
+                            boxShadow: [
+                              BoxShadow(
+                                color: Colors.black.withOpacity(0.15),
+                                blurRadius: 20,
+                                offset: const Offset(0, 8),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // 🍊 LOGO GLOBY BULAT
+                              Container(
+                                width: 65,
+                                height: 65,
+                                padding: const EdgeInsets.all(10),
+                                decoration: const BoxDecoration(
+                                  color: Colors.white,
+                                  shape: BoxShape.circle,
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black12,
+                                      blurRadius: 8,
+                                      offset: Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(30),
+                                  child: Image.asset(
+                                    'assets/images/LogoGlobly.png',
+                                    fit: BoxFit.contain,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              const Text(
+                                "Welcome Back",
+                                style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+                              ),
+                              const SizedBox(height: 6),
+                              const Text(
+                                "Masuk untuk melanjutkan petualanganmu bersama Globly Travel",
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.grey, fontSize: 13),
+                              ),
+                              const SizedBox(height: 22),
+
+                              InputField(
+                                controller: emailController,
+                                hint: "Email",
+                                keyboardType: TextInputType.emailAddress,
+                              ),
+                              const SizedBox(height: 14),
+
+                              InputField(
+                                controller: passwordController,
+                                hint: "Password",
+                                obscure: true,
+                              ),
+                              const SizedBox(height: 22),
+
+                              // 🟦 TOMBOL LOGIN UTAMA
+                              SizedBox(
+                                width: double.infinity,
+                                height: 52,
+                                child: isLoading
+                                    ? Center(child: CircularProgressIndicator(valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary)))
+                                    : ElevatedButton(
+                                        onPressed: login,
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: AppColors.primary, 
+                                          shape: RoundedRectangleBorder(
+                                            borderRadius: BorderRadius.circular(16),
+                                          ),
+                                        ),
+                                        child: const Text(
+                                          "Login",
+                                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: Colors.white),
+                                        ),
+                                      ),
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 🟨 TOMBOL BIOMETRIK
+                              SizedBox(
+                                width: double.infinity,
+                                height: 50,
+                                child: OutlinedButton.icon(
+                                  onPressed: handleBiometricLogin, 
+                                  icon: const Icon(Icons.fingerprint),
+                                  label: const Text("Login dengan Biometrik"),
+                                  style: OutlinedButton.styleFrom(
+                                    foregroundColor: AppColors.primary, 
+                                    side: BorderSide(color: AppColors.primary, width: 1.5),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(16),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(height: 14),
+
+                              // 🟧 TOMBOL REGISTER
+                              TextButton(
+                                onPressed: () {
+                                  print("Tombol Register Ditekan! Berpindah Halaman...");
+                                  Get.to(() => const RegisterScreen());
+                                },
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.primary, 
+                                ),
+                                child: const Text(
+                                  "Belum punya akun? Register",
+                                  style: TextStyle(fontWeight: FontWeight.w600),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 18),
-
-                    // 🟧 TOMBOL REGISTER
-                    TextButton(
-                      onPressed: () {
-                        print("Tombol Register Ditekan! Berpindah Halaman...");
-                        Get.to(() => const RegisterScreen());
-                      },
-                      style: TextButton.styleFrom(
-                        foregroundColor: AppColors.primary, 
-                      ),
-                      child: const Text(
-                        "Belum punya akun? Register",
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                ],
               ),
             ),
-          ),
+          ],
         ),
       ),
     );

@@ -14,189 +14,224 @@ class ChatScreen extends StatelessWidget {
     // 🚀 Suntikkan GetX Controller ke dalam Halaman
     final AIChatController chatController = Get.put(AIChatController());
     final TextEditingController inputController = TextEditingController();
-    final ScrollController scrollController = ScrollController();
-
-    // Fungsi utilitas untuk scroll otomatis ke pesan terbawah
-    void scrollToBottom() {
-      Future.delayed(const Duration(milliseconds: 150), () {
-        if (!scrollController.hasClients) return;
-        scrollController.animateTo(
-          scrollController.position.maxScrollExtent,
-          duration: const Duration(milliseconds: 250),
-          curve: Curves.easeOut,
-        );
-      });
-    }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB),
+      backgroundColor: Colors.transparent, // Diubah ke transparan agar background asset terlihat
       appBar: AppBar(
-        backgroundColor: AppColors.primary, // 🍊 Menggunakan Warna Utama Orange Hangat
+        backgroundColor: Colors.white.withOpacity(0.8), // Mengikuti gaya kaca transparan Dashboard
         elevation: 0,
-        title: const Text(
+        title: Text(
           "Globly AI Assistant",
-          style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white),
+          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.primary, fontSize: 22),
         ),
         centerTitle: true,
-        iconTheme: const IconThemeData(color: Colors.white),
+        iconTheme: IconThemeData(color: AppColors.primary),
         actions: [
           // 🗑️ Tombol hapus riwayat chat di pojok kanan atas
           IconButton(
-            icon: const Icon(Icons.delete_sweep, color: Colors.white),
-            onPressed: () => chatController.hapusSemuaChat(),
+            icon: Icon(Icons.delete_sweep_outlined, color: AppColors.primary, size: 26),
+            onPressed: () {
+              Get.defaultDialog(
+                title: "Hapus Obrolan?",
+                middleText: "Semua riwayat chat dengan Globly AI akan hilang permanen.",
+                textConfirm: "Hapus",
+                textCancel: "Batal",
+                confirmTextColor: Colors.white,
+                buttonColor: AppColors.primary,
+                onConfirm: () {
+                  chatController.hapusSemuaChat();
+                  Get.back();
+                },
+              );
+            },
           ),
         ],
       ),
-      body: Column(
+      body: Stack(
         children: [
-          // HEADER TIP (Tema Travel - Orange Soft Accent)
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(vertical: 10),
-            color: AppColors.primary.withOpacity(0.08),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.explore_outlined, size: 16, color: AppColors.primary),
-                const SizedBox(width: 6),
-                Text(
-                  "Tanya itinerary, kuliner, & destinasi impianmu ✈️",
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 13, 
-                    color: AppColors.primary, 
-                    fontWeight: FontWeight.w500
-                  ),
-                ),
-              ],
+          // ===== BACKGROUND ASSET =====
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/welcomescreen.jpg', 
+              fit: BoxFit.cover,
+              errorBuilder: (c, e, s) => Container(color: const Color.fromARGB(255, 244, 246, 251)), 
             ),
           ),
-
-          // LIST CHAT REAKTIF (Membaca SQLite via GetX)
-          Expanded(
-            child: Obx(() {
-              // Jika riwayat chat kosong
-              if (chatController.chatHistory.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.chat_bubble_outline, size: 50, color: Colors.grey[400]),
-                      const SizedBox(height: 12),
-                      Text(
-                        "Belum ada obrolan.\nMulai rencanakan trip hebatmu!",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.grey[500], fontSize: 14),
-                      ),
-                    ],
-                  ),
-                );
-              }
-
-              // Otomatis gulir ke bawah saat ada data/pesan baru masuk
-              WidgetsBinding.instance.addPostFrameCallback((_) => scrollToBottom());
-
-              return ListView.builder(
-                controller: scrollController,
-                padding: const EdgeInsets.all(14),
-                itemCount: chatController.chatHistory.length,
-                itemBuilder: (context, index) {
-                  final chat = chatController.chatHistory[index];
-                  final promptUser = chat['prompt'] as String;
-                  final responseAI = chat['response'] as String;
-
-                  return Column(
-                    children: [
-                      // Balon Chat User (Kanan)
-                      _buildChatBubble(
-                        text: promptUser,
-                        isUser: true,
-                        context: context,
-                      ),
-                      // Balon Chat AI (Kiri)
-                      _buildChatBubble(
-                        text: responseAI,
-                        isUser: false,
-                        context: context,
-                      ),
-                    ],
-                  );
-                },
-              );
-            }),
-          ),
-
-          // LOADING INDICATOR (Saat Gemini sedang berpikir)
-          Obx(() {
-            if (!chatController.isLoading.value) return const SizedBox.shrink();
-            return Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary), // 🍊 Loader Orange
+          // ===== LAYER GRADIENT TRANSPARAN =====
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withOpacity(0.85),
+                    const Color(0xFFF4F6FB).withOpacity(0.90),
+                    const Color(0xFFF4F6FB),
+                  ],
                 ),
               ),
-            );
-          }),
-
-          // INPUT AREA FIXED
-          Container(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.05),
-                  blurRadius: 10,
-                  offset: const Offset(0, -2),
-                ),
-              ],
             ),
-            child: Row(
+          ),
+
+          // ===== UTAMA UI CHAT =====
+          SafeArea(
+            child: Column(
               children: [
-                Expanded(
-                  child: TextField(
-                    controller: inputController,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (value) {
-                      if (value.trim().isNotEmpty) {
-                        chatController.kirimPesanKeGemini(value);
-                        inputController.clear();
-                      }
-                    },
-                    decoration: InputDecoration(
-                      hintText: "Rencanakan liburanmu ke mana saja...",
-                      hintStyle: const TextStyle(color: Colors.grey, fontSize: 14),
-                      filled: true,
-                      fillColor: const Color(0xFFF1F3F7),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(24),
-                        borderSide: BorderSide.none,
+                // HEADER TIP INFO
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  color: Colors.white.withOpacity(0.6),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.explore_outlined, size: 16, color: AppColors.primary),
+                      const SizedBox(width: 6),
+                      Text(
+                        "Tanya itinerary, kuliner, & destinasi impianmu ✈️",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontSize: 12, 
+                          color: Colors.grey.shade800, 
+                          fontWeight: FontWeight.bold
+                        ),
                       ),
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                    ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 8),
 
-                // Tombol Kirim Bertema Orange Globly
+                // LIST CHAT REAKTIF (Membaca SQLite via GetX)
+                Expanded(
+                  child: Obx(() {
+                    if (chatController.chatHistory.isEmpty) {
+                      return Center(
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Icon(Icons.chat_bubble_outline_rounded, size: 60, color: AppColors.primary.withOpacity(0.4)),
+                            const SizedBox(height: 12),
+                            Text(
+                              "Belum ada obrolan.\nMulai rencanakan trip hebatmu bersama Globly!",
+                              textAlign: TextAlign.center,
+                              style: TextStyle(color: Colors.grey[700], fontSize: 14, fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      );
+                    }
+
+                    // 🔥 PERBAIKAN LOGIKA: Kita pecah data db agar user & ai dipisah per baris
+                    // Karena di controller di-order by 'id DESC', data teratas adalah chat terbaru.
+                    final List<Map<String, dynamic>> flatMessages = [];
+                    for (var chat in chatController.chatHistory) {
+                      // Masukkan response AI dulu (karena kita pakai reverse: true, item pertama loop akan berada di bawah)
+                      flatMessages.add({'text': chat['response'], 'isUser': false});
+                      // Masukkan prompt User
+                      flatMessages.add({'text': chat['prompt'], 'isUser': true});
+                    }
+
+                    return ListView.builder(
+                      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                      reverse: true, // ✅ Menjaga scroll otomatis mulai dari bawah
+                      itemCount: flatMessages.length,
+                      itemBuilder: (context, index) {
+                        final msg = flatMessages[index];
+                        return _buildChatBubble(
+                          text: msg['text'] as String,
+                          isUser: msg['isUser'] as bool,
+                          context: context,
+                        );
+                      },
+                    );
+                  }),
+                ),
+
+                // LOADING INDICATOR (Saat Gemini sedang berpikir)
+                Obx(() {
+                  if (!chatController.isLoading.value) return const SizedBox.shrink();
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        SizedBox(
+                          width: 18,
+                          height: 18,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.0,
+                            valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary), 
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          "Globly AI sedang meracik rekomendasi...",
+                          style: TextStyle(fontSize: 12, color: Colors.grey.shade700, fontWeight: FontWeight.w500),
+                        )
+                      ],
+                    ),
+                  );
+                }),
+
+                // INPUT AREA FIXED
                 Container(
+                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 14),
                   decoration: BoxDecoration(
-                    color: AppColors.primary, // 🍊 Tombol Kirim Orange
-                    shape: BoxShape.circle,
+                    color: Colors.white.withOpacity(0.95),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withOpacity(0.04),
+                        blurRadius: 10,
+                        offset: const Offset(0, -2),
+                      ),
+                    ],
                   ),
-                  child: IconButton(
-                    onPressed: () {
-                      final text = inputController.text.trim();
-                      if (text.isNotEmpty) {
-                        chatController.kirimPesanKeGemini(text);
-                        inputController.clear();
-                      }
-                    },
-                    icon: const Icon(Icons.send, color: Colors.white, size: 20),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: inputController,
+                          textInputAction: TextInputAction.send,
+                          onSubmitted: (value) {
+                            if (value.trim().isNotEmpty) {
+                              chatController.kirimPesanKeGemini(value.trim());
+                              inputController.clear();
+                            }
+                          },
+                          style: const TextStyle(fontSize: 15),
+                          decoration: InputDecoration(
+                            hintText: "Rencanakan liburanmu ke mana saja...",
+                            hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                            filled: true,
+                            fillColor: const Color(0xFFF1F3F7),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(24),
+                              borderSide: BorderSide.none,
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+
+                      // Tombol Kirim Bertema Orange Globly
+                      Container(
+                        decoration: BoxDecoration(
+                          color: AppColors.primary, 
+                          shape: BoxShape.circle,
+                        ),
+                        child: IconButton(
+                          onPressed: () {
+                            final text = inputController.text.trim();
+                            if (text.isNotEmpty) {
+                              chatController.kirimPesanKeGemini(text);
+                              inputController.clear();
+                            }
+                          },
+                          icon: const Icon(Icons.send, color: Colors.white, size: 18),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -217,12 +252,12 @@ class ChatScreen extends StatelessWidget {
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         margin: const EdgeInsets.symmetric(vertical: 6),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 12),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.75,
+          maxWidth: MediaQuery.of(context).size.width * 0.78,
         ),
         decoration: BoxDecoration(
-          color: isUser ? AppColors.primary : Colors.white, // 🍊 User Orange, AI Putih Bersih
+          color: isUser ? AppColors.primary : Colors.white, 
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
@@ -232,8 +267,8 @@ class ChatScreen extends StatelessWidget {
           boxShadow: [
             BoxShadow(
               color: Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 3),
+              blurRadius: 4,
+              offset: const Offset(0, 2),
             ),
           ],
         ),
@@ -241,7 +276,7 @@ class ChatScreen extends StatelessWidget {
           text,
           style: TextStyle(
             fontSize: 14.5,
-            height: 1.5,
+            height: 1.45,
             color: isUser ? Colors.white : Colors.black87,
           ),
         ),

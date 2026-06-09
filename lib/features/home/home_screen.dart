@@ -1,27 +1,42 @@
-// lib/features/home/home_screen.dart
 // ignore_for_file: deprecated_member_use
 
 import 'package:flutter/material.dart';
-import 'package:get/get.dart'; // 🚀 Tambahkan GetX untuk navigasi reaktif yang praktis
-import '../home/favorit_destinasion.dart'; 
-import '../home/lihat_destinasi.dart'; // 🌏 Import screen Lihat Semua Destinasi yang kamu buat
+import 'package:get/get.dart'; 
+import '../favorit/favorit_destinasion.dart'; 
+import '../home/see_all_destination.dart'; 
 import '../nearby/nearby_screen.dart';
 import '../profile/profile_screen.dart';
-import '../convert/currency_screen.dart'; 
 import '../convert/time_screen.dart';
 import '../ai_chat/chat_screen.dart';
 import '../sensor/travel_tracker_screen.dart'; 
 import '../home/destination_detail_screen.dart';    
 import '../game/travel_game.dart';       
 import '../../core/constants/colors.dart'; 
-
-// 🌏 Import Model & Service API Baru
 import '../../data/models/destination_model.dart';
-import '../../data/services/destination_api_service.dart';
+import '../convert/finances_page.dart';
+
+class FavoriteController extends GetxController {
+  var favoriteDestinations = <DestinationModel>[].obs;
+
+  void toggleFavorite(DestinationModel destination) {
+    if (favoriteDestinations.any((element) => element.name == destination.name)) {
+      favoriteDestinations.removeWhere((element) => element.name == destination.name);
+      Get.snackbar("Removed", "${destination.name} removed from favorites.",
+          snackPosition: SnackPosition.BOTTOM, backgroundColor: Colors.black87, colorText: Colors.white);
+    } else {
+      favoriteDestinations.add(destination);
+      Get.snackbar("Added", "${destination.name} added to favorites! ❤️",
+          snackPosition: SnackPosition.BOTTOM, backgroundColor: AppColors.primary, colorText: Colors.white);
+    }
+  }
+
+  bool isFavorite(DestinationModel destination) {
+    return favoriteDestinations.any((element) => element.name == destination.name);
+  }
+}
 
 class HomeScreen extends StatefulWidget {
   final int initialIndex;
-
   const HomeScreen({super.key, this.initialIndex = 0});
 
   @override
@@ -31,22 +46,78 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   late int index;
   late List<Widget> screens;
+  
+  final FavoriteController favController = Get.put(FavoriteController());
+  List<DestinationModel> allDestinations = [];
+  bool isLoading = true;
 
   @override
   void initState() {
     super.initState();
     index = widget.initialIndex;
+    
     screens = [
-      const SizedBox(), // Index 0: Dashboard utama
-      const ChatScreen(), // Index 1
-      const FavoriteScreen(), // ✅ Index 2: Sekarang diganti ke FavoritDestinasion dari folder home
-      const TravelGameScreen(), // Index 3
-      const ProfileScreen(), // Index 4
-      const NearbyScreen(), // Index 5
-      const CurrencyScreen(), // Index 6
-      TimeScreen(), // Index 7
-      const TravelTrackerScreen(), // Index 8
+      const SizedBox(), // Placeholder untuk index 0 (Dashboard)
+      const ChatScreen(), 
+      const FavoriteScreen(), 
+      const TravelGameScreen(), 
+      const ProfileScreen(), 
+      const NearbyScreen(), 
+      FinancesPage(), 
+      TimeScreen(),   
+      const TravelTrackerScreen(), 
     ];
+    loadDestinations();
+  }
+
+  void loadDestinations() {
+    setState(() {
+      isLoading = true;
+    });
+
+    List<DestinationModel> mockData = [
+      DestinationModel(
+        id: "IDN",
+        name: "Jakarta",
+        country: "Indonesia",
+        imageUrl: "https://flagcdn.com/w640/id.png",
+        rating: 4.9,
+        currencyName: "Indonesian Rupiah",
+        currencySymbol: "Rp",
+        timeZone: "UTC+07:00",
+        culinary: "Nasi Goreng & Rendang 🍛",
+        description: "Welcome to Indonesia! Explore the rich heritage."
+      ),
+      DestinationModel(
+        id: "JPN",
+        name: "Tokyo",
+        country: "Japan",
+        imageUrl: "https://flagcdn.com/w640/jp.png",
+        rating: 4.8,
+        currencyName: "Japanese Yen",
+        currencySymbol: "¥",
+        timeZone: "UTC+09:00",
+        culinary: "Sushi & Ramen 🍣",
+        description: "Welcome to Japan! Experience the perfect blend of tradition."
+      ),
+      DestinationModel(
+        id: "FRA",
+        name: "Paris",
+        country: "France",
+        imageUrl: "https://flagcdn.com/w640/fr.png",
+        rating: 4.7,
+        currencyName: "Euro",
+        currencySymbol: "€",
+        timeZone: "UTC+01:00",
+        culinary: "Croissant & Baguette 🥖",
+        description: "Welcome to France! Home of art and fashion."
+      ),
+    ];
+
+    setState(() {
+      allDestinations = mockData;
+      isLoading = false;
+    });
   }
 
   void goTo(int i) {
@@ -55,8 +126,35 @@ class _HomeScreenState extends State<HomeScreen> {
     });
   }
 
+  // 🕵️‍♂️ Helper untuk menentukan sub-judul header secara dinamis sesuai index halaman yang aktif
+  String _getHeaderSubtitle() {
+    switch (index) {
+      case 0:
+        return "Adventure Dashboard";
+      case 1:
+        return "Interactive AI Assistant";
+      case 2:
+        return "Your Favorite Destinations";
+      case 3:
+        return "Travel Gaming Arena";
+      case 4:
+        return "User Profile Settings";
+      case 5:
+        return "LBS - Nearby Discoveries";
+      case 6:
+        return "Finances & Currency Converter";
+      case 7:
+        return "World Time & Flight Schedule";
+      case 8:
+        return "Sensor - Step & Travel Tracker";
+      default:
+        return "Globly Digital Companion";
+    }
+  }
+
   Widget buildDashboard() {
     return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -67,7 +165,7 @@ class _HomeScreenState extends State<HomeScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               gradient: LinearGradient(
-                colors: [AppColors.primary, AppColors.primary.withOpacity(0.8)], 
+                colors: [AppColors.primary, AppColors.primary.withValues(alpha: 0.8)], 
               ),
               borderRadius: BorderRadius.circular(18),
             ),
@@ -75,124 +173,74 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  "Selamat Datang, Traveler! ✈️",
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w600,
-                  ),
+                  "Welcome, Traveler! ✈️",
+                  style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w600),
                 ),
                 SizedBox(height: 6),
                 Text(
-                  "Jelajahi dunia dan kelola rencana liburanmu dengan mudah hari ini!",
+                  "Explore the world and manage your dream vacation easily today!",
                   style: TextStyle(color: Colors.white70), 
                 ),
               ],
             ),
           ),
 
-          const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
-          // ===== MINI SUB MENU (TRAVEL TOOLKIT) =====
+          // ===== TRAVEL TOOLKIT =====
           const Text(
             "Travel Toolkit",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
           ),
           const SizedBox(height: 10),
           SizedBox(
-            height: 85,
+            height: 90,
             child: ListView(
               scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
               children: [
                 miniSubMenu(Icons.location_on_outlined, "Nearby", () => goTo(5)),
-                miniSubMenu(Icons.currency_exchange, "Kurs", () => goTo(6)),
-                miniSubMenu(Icons.public, "Zona Waktu", () => goTo(7)),
-                miniSubMenu(Icons.explore_outlined, "Kompas", () => goTo(8)),
+                miniSubMenu(Icons.account_balance_wallet_outlined, "Finances", () => goTo(6)),
+                miniSubMenu(Icons.flight_takeoff_outlined, "Time & Flight", () => goTo(7)),
+                miniSubMenu(Icons.directions_walk_rounded, "Step Tracker", () => goTo(8)),
               ],
             ),
           ),
 
-          const SizedBox(height: 24),
+          const SizedBox(height: 28),
 
-          // ===== 🔥 MENGGUNAKAN API REKOMENDASI DESTINASI GLOBAL =====
+          // ===== RECOMMENDATIONS SECTION =====
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               const Text(
-                "Rekomendasi Liburan Global 🌍",
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                "Recommendations",
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.black87),
               ),
-              // 🚀 Bungkus teks dengan GestureDetector untuk berpindah ke SeeAllTripsScreen
               GestureDetector(
                 onTap: () => Get.to(() => const LihatDestinasiScreen()),
                 child: Text(
-                  "Lihat Semua",
-                  style: TextStyle(
-                    fontSize: 12, 
-                    fontWeight: FontWeight.bold, 
-                    color: AppColors.primary,
-                  ),
+                  "See All",
+                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.primary),
                 ),
               ),
             ],
           ),
-          const SizedBox(height: 10),
+          const SizedBox(height: 14),
           
-          FutureBuilder<List<DestinationModel>>(
-            future: DestinationApiService.fetchRecommendations(),
-            builder: (context, snapshot) {
-              if (snapshot.connectionState == ConnectionState.waiting) {
-                return SizedBox(
-                  height: 170,
-                  child: Center(
-                    child: CircularProgressIndicator(color: AppColors.primary),
-                  ),
-                );
-              } else if (snapshot.hasError || !snapshot.hasData || snapshot.data!.isEmpty) {
-                return SizedBox(
-                  height: 140,
-                  child: const Center(
-                    child: Text(
-                      "Gagal memuat rekomendasi wisata.",
-                      style: TextStyle(color: Colors.grey, fontSize: 13),
-                    ),
-                  ),
-                );
-              }
-
-              final recommendedList = snapshot.data!;
-
-              return SizedBox(
-                height: 175,
-                child: ListView.builder(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: recommendedList.length,
-                  itemBuilder: (context, index) {
-                    final destination = recommendedList[index];
-                    return travelApiCard(destination);
+          isLoading
+              ? SizedBox(
+                  height: 200,
+                  child: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+                )
+              : ListView.builder(
+                  shrinkWrap: true, 
+                  physics: const NeverScrollableScrollPhysics(), 
+                  itemCount: allDestinations.length,
+                  itemBuilder: (context, idx) {
+                    return travelApiCard(allDestinations[idx]);
                   },
                 ),
-              );
-            },
-          ),
-
-          const SizedBox(height: 24),
-
-          // ===== WORLD FOOD RECOMMENDATIONS =====
-          const Text(
-            "Rekomendasi Kuliner Global",
-            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 10),
-          ListView(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              culinaryRecommendationCard("Sushi & Ramen", "Eksplorasi cita rasa autentik khas negeri sakura Jepang.", Colors.orange.shade50, Icons.restaurant),
-              culinaryRecommendationCard("Croissant & Pastry", "Menikmati kelembutan roti panggang terbaik di sudut kota Paris.", Colors.amber.shade50, Icons.bakery_dining),
-              culinaryRecommendationCard("Gelato Tradisional", "Kesegaran es krim legendaris buatan lokal dari Roma, Italia.", Colors.pink.shade50, Icons.icecream_outlined),
-            ],
-          ),
         ],
       ),
     );
@@ -202,19 +250,29 @@ class _HomeScreenState extends State<HomeScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 85,
+        width: 95, 
         margin: const EdgeInsets.only(right: 12),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: Colors.white.withValues(alpha: 0.9),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade100),
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.03), blurRadius: 4, offset: const Offset(0, 2))],
+          border: Border.all(color: Colors.grey.shade200),
         ),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(icon, size: 24, color: AppColors.primary), 
+            Icon(icon, size: 26, color: AppColors.primary), 
             const SizedBox(height: 6),
-            Text(title, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600), textAlign: TextAlign.center),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                title, 
+                style: const TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: Colors.black87), 
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
           ],
         ),
       ),
@@ -223,32 +281,15 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget travelApiCard(DestinationModel destination) {
     return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DestinationDetailScreen(
-              title: destination.name,
-              description: "${destination.description}\n\nLokasi: ${destination.country}\nRating: ⭐ ${destination.rating}", 
-              icon: Icons.explore,        
-              bgColor: AppColors.primary.withOpacity(0.1),  
-            ),
-          ),
-        );
-      },
+      onTap: () => Get.to(() => DestinationDetailScreen(destination: destination)),
       child: Container(
-        width: 140,
-        margin: const EdgeInsets.only(right: 14, bottom: 4),
+        width: double.infinity, 
+        height: 160,            
+        margin: const EdgeInsets.only(bottom: 16), 
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2),
-            ),
-          ],
+          boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 6, offset: const Offset(0, 3))],
         ),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(16),
@@ -256,71 +297,58 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               Image.network(
                 destination.imageUrl,
-                height: double.infinity,
-                width: double.infinity,
-                fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) {
-                  return Container(
-                    color: Colors.grey.shade200,
-                    child: const Icon(Icons.broken_image, color: Colors.grey),
-                  );
-                },
+                height: double.infinity, width: double.infinity, fit: BoxFit.cover,
+                errorBuilder: (c, e, s) => Container(
+                  color: Colors.grey.shade200, 
+                  child: Center(child: Icon(Icons.flag_outlined, color: AppColors.primary, size: 40)),
+                ),
               ),
               Positioned.fill(
                 child: Container(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      begin: Alignment.bottomCenter,
-                      end: Alignment.topCenter,
-                      colors: [
-                        Colors.black.withOpacity(0.8),
-                        Colors.black.withOpacity(0.1),
-                        Colors.transparent
-                      ],
+                      begin: Alignment.bottomCenter, end: Alignment.topCenter,
+                      colors: [Colors.black.withValues(alpha: 0.85), Colors.black.withValues(alpha: 0.2), Colors.transparent],
                     ),
                   ),
                 ),
               ),
               Positioned(
-                top: 8,
-                right: 8,
+                top: 12, left: 12,
+                child: Obx(() {
+                  bool isFav = favController.isFavorite(destination);
+                  return GestureDetector(
+                    onTap: () => favController.toggleFavorite(destination),
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: Colors.white.withValues(alpha: 0.9),
+                      child: Icon(isFav ? Icons.favorite : Icons.favorite_border, color: isFav ? Colors.red : Colors.grey, size: 18),
+                    ),
+                  );
+                }),
+              ),
+              Positioned(
+                top: 12, right: 12,
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.6),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(color: Colors.black.withValues(alpha: 0.6), borderRadius: BorderRadius.circular(8)),
                   child: Row(
                     children: [
-                      const Icon(Icons.star_rounded, color: Colors.amber, size: 14),
-                      const SizedBox(width: 2),
-                      Text(
-                        destination.rating.toString(),
-                        style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold),
-                      )
+                      const Icon(Icons.star_rounded, color: Colors.amber, size: 16),
+                      const SizedBox(width: 3),
+                      Text(destination.rating.toStringAsFixed(1), style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold))
                     ],
                   ),
                 ),
               ),
               Positioned(
-                bottom: 10,
-                left: 10,
-                right: 10,
+                bottom: 12, left: 16, right: 16,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      destination.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.bold),
-                    ),
-                    Text(
-                      destination.country,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(color: Colors.white70, fontSize: 10),
-                    ),
+                    Text(destination.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 2),
+                    Text(destination.country, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: Colors.white70, fontSize: 12)),
                   ],
                 ),
               )
@@ -331,103 +359,88 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget culinaryRecommendationCard(String title, String subtitle, Color bgColor, IconData icon) {
-    return GestureDetector(
-      onTap: () {
-        Navigator.push(
-          context,
-          MaterialPageRoute(
-            builder: (context) => DestinationDetailScreen(
-              title: title,
-              description: subtitle, 
-              icon: icon,        
-              bgColor: bgColor,  
-            ),
-          ),
-        );
-      },
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: Colors.grey.shade100),
-        ),
-        child: Row(
-          children: [
-            Container(
-              padding: const EdgeInsets.all(10),
-              decoration: BoxDecoration(
-                color: bgColor,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, color: AppColors.primary, size: 24), 
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                  const SizedBox(height: 4),
-                  Text(subtitle, style: TextStyle(color: Colors.grey.shade600, fontSize: 12), maxLines: 1, overflow: TextOverflow.ellipsis),
-                ],
-              ),
-            ),
-            Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey.shade400),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF4F6FB),
-      body: SafeArea(
-        child: Column(
-          children: [
-            // ===== HEADER =====
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    "Globly Explorer 🌍",
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w700, color: AppColors.primary), 
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    index == 0 ? "Dashboard Petualangan" : "Asisten liburan digital interaktif",
-                    style: TextStyle(color: Colors.grey.shade600),
-                  ),
-                ],
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: Image.asset(
+              'assets/images/welcomescreen.jpg', 
+              fit: BoxFit.cover,
+              errorBuilder: (c, e, s) => Container(color: const Color.fromARGB(255, 244, 246, 251)), 
+            ),
+          ),
+          Positioned.fill(
+            child: Container(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Colors.white.withValues(alpha: 0.9),
+                    const Color(0xFFF4F6FB).withValues(alpha: 0.90),
+                    const Color(0xFFF4F6FB),
+                  ],
+                ),
               ),
             ),
+          ),
 
-            // ===== CONTENT =====
-            Expanded(
-              child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 200),
-                child: index == 0 ? buildDashboard() : screens[index],
-              ),
+          SafeArea(
+            child: Column(
+              children: [
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                  color: Colors.white.withValues(alpha: 0.8), 
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.start, 
+                    children: [
+                      Image.asset(
+                        'assets/images/LogoGlobly.png',
+                        width: 42, height: 42, fit: BoxFit.contain,
+                        errorBuilder: (c, e, s) => Icon(Icons.explore, size: 42, color: AppColors.primary),
+                      ),
+                      const SizedBox(width: 12), 
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text("Globly", style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800, color: AppColors.primary)),
+                            const SizedBox(height: 2),
+                            Text(
+                              _getHeaderSubtitle(), // 👈 FIX: Memanggil subtitle dinamis agar teks berubah saat menu diklik
+                              style: TextStyle(color: Colors.grey.shade800, fontSize: 12, fontWeight: FontWeight.w500),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: index == 0 ? buildDashboard() : screens[index],
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
 
-      // ===== FLOATING NAV =====
       bottomNavigationBar: Padding(
         padding: const EdgeInsets.fromLTRB(14, 0, 14, 12),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(18),
           child: BottomNavigationBar(
             currentIndex: index > 4 ? 0 : index, 
-            onTap: (i) => goTo(i),
+            onTap: (i) {
+              goTo(i);
+            },
             type: BottomNavigationBarType.fixed,
             selectedItemColor: AppColors.primary, 
             unselectedItemColor: Colors.grey.shade400,
@@ -435,11 +448,11 @@ class _HomeScreenState extends State<HomeScreen> {
             selectedFontSize: 11,
             unselectedFontSize: 11,
             items: const [
-              BottomNavigationBarItem(icon: Icon(Icons.dashboard_customize_outlined), label: "Beranda"),
+              BottomNavigationBarItem(icon: Icon(Icons.dashboard_customize_outlined), label: "Home"),
               BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline), label: "AI Chat"),
-              BottomNavigationBarItem(icon: Icon(Icons.favorite_outline_rounded), label: "Favorit"), // ✅ Diubah teks label & iconnya jadi Favorit
+              BottomNavigationBarItem(icon: Icon(Icons.favorite_outline_rounded), label: "Favorites"), 
               BottomNavigationBarItem(icon: Icon(Icons.sports_esports_outlined), label: "Game"),
-              BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profil"),
+              BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: "Profile"),
             ],
           ),
         ),
